@@ -3,6 +3,7 @@
 
 #include "AssetManager.hpp"
 #include "Chef.hpp"
+#include "HUD.hpp"
 #include "Map.hpp"
 #include "OrderManager.hpp"
 
@@ -21,8 +22,8 @@ private:
     void handleInteract();
     void handleAction(float dt);
     void handleDelivery(const std::vector<std::string> &deliveredItems);
+    void restartGame();
     void update(float dt);
-    void updateWindowTitle();
     void render();
 
     sf::RenderWindow window_;
@@ -30,6 +31,7 @@ private:
     Map map_;
     Chef chef_;
     OrderManager orderManager_;
+    HUD hud_;
 };
 
 #endif

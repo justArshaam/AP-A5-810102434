@@ -2,9 +2,7 @@
 #include "Config.hpp"
 
 #include <algorithm>
-#include <iomanip>
 #include <optional>
-#include <sstream>
 
 namespace
 {
@@ -18,13 +16,22 @@ Game::Game()
 {
     window_.setFramerateLimit(Setting::FPS_LIMIT);
     window_.setKeyRepeatEnabled(false);
-    assets_.loadAllTextures();
 
+    assets_.loadAllTextures();
+    assets_.loadFont(Setting::FONT_PATH);
+    restartGame();
+}
+
+void Game::restartGame()
+{
     map_.loadFromFile(Setting::MAP_PATH, [this](const std::vector<std::string> &items)
                       { handleDelivery(items); });
 
     sf::Vector2i spawnCell = map_.findSpawnCell();
     chef_.spawnAt(map_.gridToWorldCenter(spawnCell.y, spawnCell.x));
+
+    orderManager_.reset();
+    hud_.clearFeedback();
 }
 
 void Game::run()
@@ -58,6 +65,11 @@ void Game::processEvents()
             {
                 handleInteract();
             }
+            else if (keyPressed->code == sf::Keyboard::Key::R &&
+                     orderManager_.getGameState() != GameState::Playing)
+            {
+                restartGame();
+            }
         }
     }
 }
@@ -89,7 +101,8 @@ void Game::handleAction(float dt)
 
 void Game::handleDelivery(const std::vector<std::string> &deliveredItems)
 {
-    orderManager_.submitDelivery(deliveredItems);
+    DeliveryResult result = orderManager_.submitDelivery(deliveredItems);
+    hud_.showDeliveryFeedback(result);
 }
 
 void Game::update(float dt)
@@ -99,6 +112,8 @@ void Game::update(float dt)
         return;
     }
 
+    hud_.update(dt);
+
     if (orderManager_.getGameState() == GameState::Playing)
     {
         chef_.update(dt, map_);
@@ -106,44 +121,6 @@ void Game::update(float dt)
         map_.update(dt);
         orderManager_.update(dt);
     }
-
-    updateWindowTitle();
-}
-
-void Game::updateWindowTitle()
-{
-    int totalSec = static_cast<int>(orderManager_.getShiftTimeRemaining());
-    int minutes = totalSec / 60;
-    int seconds = totalSec % 60;
-
-    std::ostringstream title;
-    title << Setting::WINDOW_TITLE
-          << " | Time: " << std::setw(2) << std::setfill('0') << minutes
-          << ":" << std::setw(2) << std::setfill('0') << seconds
-          << " | Score: " << orderManager_.getScore()
-          << " | Satisfaction: " << orderManager_.getSatisfaction() << "%"
-          << " | Orders: ";
-
-    const auto &orders = orderManager_.getActiveOrders();
-    for (std::size_t i = 0; i < orders.size(); ++i)
-    {
-        if (i > 0)
-        {
-            title << ", ";
-        }
-        title << orders[i].recipe.name;
-    }
-
-    if (orderManager_.getGameState() == GameState::Won)
-    {
-        title << " [YOU WIN!]";
-    }
-    else if (orderManager_.getGameState() == GameState::Lost)
-    {
-        title << " [GAME OVER]";
-    }
-
-    window_.setTitle(title.str());
 }
 
 void Game::render()
@@ -156,5 +133,6 @@ void Game::render()
 
     chef_.render(window_, assets_, map_);
     map_.renderOverlays(window_);
+    hud_.render(window_, assets_, orderManager_);
     window_.display();
 }
