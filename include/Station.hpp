@@ -1,0 +1,78 @@
+#ifndef STATION_HPP
+#define STATION_HPP
+
+#include "AssetManager.hpp"
+#include "Item.hpp"
+
+#include <SFML/Graphics.hpp>
+#include <memory>
+
+class Station
+{
+public:
+    virtual ~Station() = default;
+
+    virtual void onInteract(std::unique_ptr<Item> &chefItem) = 0;
+    virtual void onAction(float dt, std::unique_ptr<Item> &chefItem);
+    virtual void update(float dt);
+    virtual void render(sf::RenderWindow &window,
+                        const AssetManager &assets,
+                        sf::Vector2f center,
+                        float tileSize) const;
+};
+
+class TableStation : public Station
+{
+public:
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float tileSize) const override;
+
+private:
+    bool tryCombine(std::unique_ptr<Item> &chefItem);
+
+    std::unique_ptr<Item> item_;
+};
+
+class DispenserStation : public Station
+{
+public:
+    explicit DispenserStation(IngredientType type);
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+
+private:
+    IngredientType type_;
+};
+
+class PlateStation : public Station
+{
+public:
+    explicit PlateStation(int initialCount);
+
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float tileSize) const override;
+
+    int getPlateCount() const;
+
+private:
+    int plateCount_;
+};
+
+class CupStation : public Station
+{
+public:
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+};
+
+class TrashStation : public Station
+{
+public:
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+};
+
+#endif
