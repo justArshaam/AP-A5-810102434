@@ -2,9 +2,11 @@
 #define CHEF_HPP
 
 #include "AssetManager.hpp"
+#include "Item.hpp"
 #include "Map.hpp"
 
 #include <SFML/Graphics.hpp>
+#include <memory>
 
 enum class Direction
 {
@@ -25,14 +27,20 @@ public:
     Direction getFacing() const;
     sf::Vector2i getTargetCell(const Map &map) const;
 
+    bool hasItem() const;
+    std::unique_ptr<Item> &getHeldItem();
+    const Item *peekHeldItem() const;
+
 private:
     sf::Vector2f readMovementInput() const;
     void updateFacing(sf::Vector2f input);
     bool canOccupy(sf::Vector2f candidatePos, float halfHitbox, const Map &map) const;
     float directionToDegrees(Direction direction) const;
+    sf::Vector2f facingOffset(float distance) const;
 
     sf::Vector2f position_{0.0f, 0.0f};
     Direction facing_ = Direction::Up;
+    std::unique_ptr<Item> heldItem_;
 };
 
 #endif

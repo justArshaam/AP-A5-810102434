@@ -6,6 +6,8 @@
 namespace
 {
     constexpr float HITBOX_HALF_RATIO = 0.40f;
+    constexpr float HELD_ITEM_OFFSET_RATIO = 0.38f;
+    constexpr float HELD_ITEM_SIZE_RATIO = 0.56f;
     constexpr float ANGLE_UP = 0.0f;
     constexpr float ANGLE_RIGHT = 90.0f;
     constexpr float ANGLE_DOWN = 180.0f;
@@ -16,6 +18,7 @@ void Chef::spawnAt(sf::Vector2f worldPosition)
 {
     position_ = worldPosition;
     facing_ = Direction::Up;
+    heldItem_.reset();
 }
 
 void Chef::update(float dt, const Map &map)
@@ -53,7 +56,8 @@ void Chef::render(sf::RenderWindow &window, const AssetManager &assets, const Ma
     sf::Sprite sprite(texture);
     sf::Vector2u texSize = texture.getSize();
 
-    float scale = static_cast<float>(map.getTileSize()) / static_cast<float>(Setting::TILE_SIZE);
+    float tileSize = static_cast<float>(map.getTileSize());
+    float scale = tileSize / static_cast<float>(Setting::TILE_SIZE);
     float targetSize = Setting::CHEF_SIZE * scale;
 
     sprite.setOrigin({static_cast<float>(texSize.x) * 0.5f,
@@ -63,6 +67,12 @@ void Chef::render(sf::RenderWindow &window, const AssetManager &assets, const Ma
     sprite.setPosition(position_);
     sprite.setRotation(sf::degrees(directionToDegrees(facing_)));
     window.draw(sprite);
+
+    if (heldItem_)
+    {
+        sf::Vector2f itemPos = position_ + facingOffset(tileSize * HELD_ITEM_OFFSET_RATIO);
+        heldItem_->render(window, assets, itemPos, tileSize * HELD_ITEM_SIZE_RATIO);
+    }
 }
 
 sf::Vector2f Chef::getPosition() const
@@ -90,6 +100,21 @@ sf::Vector2i Chef::getTargetCell(const Map &map) const
         return {current.x - 1, current.y};
     }
     return current;
+}
+
+bool Chef::hasItem() const
+{
+    return heldItem_ != nullptr;
+}
+
+std::unique_ptr<Item> &Chef::getHeldItem()
+{
+    return heldItem_;
+}
+
+const Item *Chef::peekHeldItem() const
+{
+    return heldItem_.get();
 }
 
 sf::Vector2f Chef::readMovementInput() const
@@ -162,4 +187,20 @@ float Chef::directionToDegrees(Direction direction) const
         return ANGLE_LEFT;
     }
     return ANGLE_UP;
+}
+
+sf::Vector2f Chef::facingOffset(float distance) const
+{
+    switch (facing_)
+    {
+    case Direction::Up:
+        return {0.0f, -distance};
+    case Direction::Right:
+        return {distance, 0.0f};
+    case Direction::Down:
+        return {0.0f, distance};
+    case Direction::Left:
+        return {-distance, 0.0f};
+    }
+    return {0.0f, 0.0f};
 }
