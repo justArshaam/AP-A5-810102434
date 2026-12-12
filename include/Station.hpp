@@ -3,6 +3,8 @@
 
 #include "AssetManager.hpp"
 #include "Item.hpp"
+#include <algorithm>
+#include <cmath>
 
 #include <SFML/Graphics.hpp>
 #include <memory>
@@ -19,8 +21,21 @@ public:
                         const AssetManager &assets,
                         sf::Vector2f center,
                         float tileSize) const;
-};
+    virtual void renderOverlay(sf::RenderWindow &window,
+                               sf::Vector2f center,
+                               float tileSize) const;
 
+protected:
+    static void drawProgressBar(sf::RenderWindow &window,
+                                sf::Vector2f stationCenter,
+                                float tileSize,
+                                float ratio,
+                                sf::Color fillColor);
+    static void drawWarningBadge(sf::RenderWindow &window,
+                                 sf::Vector2f stationCenter,
+                                 float tileSize,
+                                 float animTime);
+};
 class TableStation : public Station
 {
 public:
