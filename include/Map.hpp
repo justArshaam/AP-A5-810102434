@@ -40,7 +40,7 @@ struct Tile
 class Map
 {
 public:
-    void loadFromFile(const std::string &filePath);
+    void loadFromFile(const std::string &filePath, DeliveryCallback onDelivery = nullptr);
     void update(float dt);
     void render(sf::RenderWindow &window, const AssetManager &assets) const;
     void renderOverlays(sf::RenderWindow &window) const;
@@ -70,11 +70,11 @@ private:
 
     std::vector<std::vector<Tile>> grid_;
     std::vector<std::vector<std::unique_ptr<Station>>> stations_;
+    DeliveryCallback deliveryCallback_;
     int rows_ = 0;
     int cols_ = 0;
     int tileSize_ = 0;
     int offsetX_ = 0;
     int offsetY_ = 0;
 };
-
 #endif

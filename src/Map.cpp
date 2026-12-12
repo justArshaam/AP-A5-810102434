@@ -6,6 +6,7 @@
 #include <cmath>
 #include <fstream>
 #include <stdexcept>
+#include <utility>
 
 namespace
 {
@@ -16,8 +17,9 @@ namespace
     const sf::Color HIGHLIGHT_OUTLINE_COLOR(255, 230, 80, 220);
 }
 
-void Map::loadFromFile(const std::string &filePath)
+void Map::loadFromFile(const std::string &filePath, DeliveryCallback onDelivery)
 {
+    deliveryCallback_ = std::move(onDelivery);
     std::ifstream file(filePath);
     if (!file.is_open())
     {
@@ -185,6 +187,8 @@ std::unique_ptr<Station> Map::createStationForTile(TileKind kind, int plateAllow
         return std::make_unique<SodaMachineStation>(DrinkType::Orange);
     case TileKind::Sink:
         return std::make_unique<SinkStation>();
+    case TileKind::Delivery:
+        return std::make_unique<DeliveryStation>(deliveryCallback_);
     default:
         return nullptr;
     }
