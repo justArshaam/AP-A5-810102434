@@ -4,22 +4,16 @@
 
 namespace
 {
-    constexpr float PLATE_CONTENT_SCALE = 0.78f;
-    constexpr float LAYER_STEP_RATIO = 0.06f;
+    constexpr float BURGER_ON_PLATE_SCALE = 0.78f;
+    constexpr float LAYER_SCALE = 0.65f;
+    constexpr float SALAD_OFFSET_RATIO = 0.10f;
+    constexpr float BUN_TOP_OFFSET_RATIO = -0.10f;
 }
 
-void Item::render(sf::RenderWindow &window,
-                  const AssetManager &assets,
-                  sf::Vector2f center,
-                  float size) const
-{
-    drawCenteredTexture(window, assets.getTexture(getTextureKey()), center, size);
-}
-
-void Item::drawCenteredTexture(sf::RenderWindow &window,
-                               const sf::Texture &texture,
-                               sf::Vector2f center,
-                               float size)
+void Item::drawCenteredSprite(sf::RenderWindow &window,
+                              const sf::Texture &texture,
+                              sf::Vector2f center,
+                              float size)
 {
     sf::Sprite sprite(texture);
     sf::Vector2u texSize = texture.getSize();
@@ -54,25 +48,17 @@ void Ingredient::setState(IngredientState state)
 
 bool Ingredient::isReadyForPlate() const
 {
-    return state_ == IngredientState::Ready ||
-           state_ == IngredientState::Chopped ||
-           state_ == IngredientState::Cooked;
-}
-
-bool Ingredient::canBeChopped() const
-{
-    return state_ == IngredientState::Raw &&
-           (type_ == IngredientType::Tomato || type_ == IngredientType::Lettuce);
-}
-
-bool Ingredient::canBeGrilled() const
-{
-    return state_ == IngredientState::Raw && type_ == IngredientType::Meat;
-}
-
-std::string Ingredient::getRecipeTag() const
-{
-    return getTextureKey();
+    switch (type_)
+    {
+    case IngredientType::Bun:
+        return state_ == IngredientState::Ready;
+    case IngredientType::Meat:
+        return state_ == IngredientState::Cooked;
+    case IngredientType::Lettuce:
+    case IngredientType::Tomato:
+        return state_ == IngredientState::Chopped;
+    }
+    return false;
 }
 
 std::string Ingredient::getTextureKey() const
@@ -81,76 +67,126 @@ std::string Ingredient::getTextureKey() const
     {
     case IngredientType::Bun:
         return "bun";
-    case IngredientType::Tomato:
-        return state_ == IngredientState::Chopped ? "tomato_chopped" : "tomato_raw";
-    case IngredientType::Lettuce:
-        return state_ == IngredientState::Chopped ? "lettuce_chopped" : "lettuce_raw";
     case IngredientType::Meat:
         if (state_ == IngredientState::Cooked)
             return "meat_cooked";
         if (state_ == IngredientState::Burnt)
             return "meat_burnt";
         return "meat_raw";
+    case IngredientType::Lettuce:
+        return state_ == IngredientState::Chopped ? "lettuce_chopped" : "lettuce_raw";
+    case IngredientType::Tomato:
+        return state_ == IngredientState::Chopped ? "tomato_chopped" : "tomato_raw";
     }
     return "bun";
 }
 
-bool Plate::isDirty() const
+void Ingredient::render(sf::RenderWindow &window,
+                        const AssetManager &assets,
+                        sf::Vector2f center,
+                        float size) const
 {
-    return dirty_;
+    drawCenteredSprite(window, assets.getTexture(getTextureKey()), center, size);
 }
 
-void Plate::setDirty(bool dirty)
+Plate::Plate(PlateState state)
+    : state_(state)
 {
-    dirty_ = dirty;
-    if (dirty_)
+}
+
+PlateState Plate::getState() const
+{
+    return state_;
+}
+
+void Plate::setState(PlateState state)
+{
+    state_ = state;
+    if (state_ == PlateState::Dirty)
     {
-        contents_.clear();
+        ingredients_.clear();
     }
 }
 
 bool Plate::isEmpty() const
 {
-    return contents_.empty();
+    return ingredients_.empty();
 }
 
-bool Plate::canAdd(const Ingredient &ingredient) const
+bool Plate::hasIngredient(IngredientType type) const
 {
-    return !dirty_ &&
-           ingredient.isReadyForPlate() &&
-           !hasIngredientType(ingredient.getType());
+    return std::find(ingredients_.begin(), ingredients_.end(), type) != ingredients_.end();
+}
+
+bool Plate::canAddIngredient(const Ingredient &ingredient) const
+{
+    if (state_ != PlateState::Clean)
+    {
+        return false;
+    }
+    if (!ingredient.isReadyForPlate())
+    {
+        return false;
+    }
+    return !hasIngredient(ingredient.getType());
 }
 
 bool Plate::addIngredient(const Ingredient &ingredient)
 {
-    if (!canAdd(ingredient))
+    if (!canAddIngredient(ingredient))
     {
         return false;
     }
-    contents_.push_back(ingredient);
+    ingredients_.push_back(ingredient.getType());
     return true;
 }
 
-void Plate::clearContents()
+void Plate::clearIngredients()
 {
-    contents_.clear();
+    ingredients_.clear();
 }
 
-std::vector<std::string> Plate::getContentTags() const
+std::vector<std::string> Plate::getRecipeKeys() const
 {
-    std::vector<std::string> tags;
-    tags.reserve(contents_.size());
-    for (const auto &item : contents_)
+    std::vector<std::string> keys;
+    keys.reserve(ingredients_.size());
+    for (IngredientType type : ingredients_)
     {
-        tags.push_back(item.getRecipeTag());
+        switch (type)
+        {
+        case IngredientType::Bun:
+            keys.push_back("bun");
+            break;
+        case IngredientType::Meat:
+            keys.push_back("meat_cooked");
+            break;
+        case IngredientType::Lettuce:
+            keys.push_back("lettuce_chopped");
+            break;
+        case IngredientType::Tomato:
+            keys.push_back("tomato_chopped");
+            break;
+        }
     }
-    std::sort(tags.begin(), tags.end());
-    return tags;
+    return keys;
 }
 
-std::string Plate::getTextureKey() const
+std::string Plate::matchBurgerTextureKey() const
 {
-    return dirty_ ? "plate_dirty" : "plate_clean";
+    if (!hasIngredient(IngredientType::Bun) || !hasIngredient(IngredientType::Meat))
+    {
+        return "";
+    }
+    bool lettuce = hasIngredient(IngredientType::Lettuce);
+    bool tomato = hasIngredient(IngredientType::Tomato);
+
+    if (lettuce && tomato)
+        return "ui_burger_full";
+    if (lettuce)
+        return "ui_burger_lettuce";
+    if (tomato)
+        return "ui_burger_tomato";
+    return "ui_burger_simple";
 }
 
 void Plate::render(sf::RenderWindow &window,
@@ -158,64 +194,52 @@ void Plate::render(sf::RenderWindow &window,
                    sf::Vector2f center,
                    float size) const
 {
-    drawCenteredTexture(window, assets.getTexture(getTextureKey()), center, size);
-    if (dirty_ || contents_.empty())
+    if (state_ == PlateState::Dirty)
+    {
+        drawCenteredSprite(window, assets.getTexture("plate_dirty"), center, size);
+        return;
+    }
+
+    drawCenteredSprite(window, assets.getTexture("plate_clean"), center, size);
+    if (ingredients_.empty())
     {
         return;
     }
 
-    float contentSize = size * PLATE_CONTENT_SCALE;
-    float layerStep = size * LAYER_STEP_RATIO;
-    float currentOffsetY = 0.0f;
+    std::string burgerKey = matchBurgerTextureKey();
+    if (!burgerKey.empty())
+    {
+        drawCenteredSprite(window, assets.getTexture(burgerKey), center, size * BURGER_ON_PLATE_SCALE);
+        return;
+    }
 
-    auto drawLayer = [&](const std::string &textureKey)
-    {
-        drawCenteredTexture(
-            window,
-            assets.getTexture(textureKey),
-            {center.x, center.y - currentOffsetY},
-            contentSize);
-        currentOffsetY += layerStep;
-    };
+    float itemSize = size * LAYER_SCALE;
+    float offset = size * SALAD_OFFSET_RATIO;
 
-    bool hasBun = hasIngredientType(IngredientType::Bun);
-    if (hasBun)
+    if (hasIngredient(IngredientType::Lettuce))
     {
-        drawLayer("bun");
+        drawCenteredSprite(window, assets.getTexture("lettuce_chopped"),
+                           {center.x - offset, center.y}, itemSize);
     }
-    if (hasIngredientType(IngredientType::Meat))
+    if (hasIngredient(IngredientType::Tomato))
     {
-        drawLayer("meat_cooked");
+        drawCenteredSprite(window, assets.getTexture("tomato_chopped"),
+                           {center.x + offset, center.y}, itemSize);
     }
-    if (hasIngredientType(IngredientType::Lettuce))
+    if (hasIngredient(IngredientType::Meat))
     {
-        drawLayer("lettuce_chopped");
+        drawCenteredSprite(window, assets.getTexture("meat_cooked"), center, itemSize);
     }
-    if (hasIngredientType(IngredientType::Tomato))
+    if (hasIngredient(IngredientType::Bun))
     {
-        drawLayer("tomato_chopped");
-    }
-    if (hasBun && contents_.size() > 1)
-    {
-        drawLayer("bun_top");
+        drawCenteredSprite(window, assets.getTexture("bun_top"),
+                           {center.x, center.y + size * BUN_TOP_OFFSET_RATIO}, itemSize);
     }
 }
 
-bool Plate::hasIngredientType(IngredientType type) const
+Cup::Cup(DrinkType drink)
+    : drink_(drink)
 {
-    for (const auto &item : contents_)
-    {
-        if (item.getType() == type)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool Cup::isEmpty() const
-{
-    return drink_ == DrinkType::None;
 }
 
 DrinkType Cup::getDrink() const
@@ -223,26 +247,34 @@ DrinkType Cup::getDrink() const
     return drink_;
 }
 
-void Cup::fill(DrinkType drink)
+void Cup::setDrink(DrinkType drink)
 {
     drink_ = drink;
 }
 
-std::string Cup::getRecipeTag() const
+bool Cup::isEmpty() const
 {
-    return getTextureKey();
+    return drink_ == DrinkType::Empty;
 }
 
 std::string Cup::getTextureKey() const
 {
     switch (drink_)
     {
+    case DrinkType::Empty:
+        return "cup_empty";
     case DrinkType::Cola:
         return "cup_cola";
     case DrinkType::Orange:
         return "cup_orange";
-    case DrinkType::None:
-        return "cup_empty";
     }
     return "cup_empty";
+}
+
+void Cup::render(sf::RenderWindow &window,
+                 const AssetManager &assets,
+                 sf::Vector2f center,
+                 float size) const
+{
+    drawCenteredSprite(window, assets.getTexture(getTextureKey()), center, size);
 }

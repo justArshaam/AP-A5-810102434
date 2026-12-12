@@ -10,9 +10,9 @@
 enum class IngredientType
 {
     Bun,
-    Tomato,
+    Meat,
     Lettuce,
-    Meat
+    Tomato
 };
 
 enum class IngredientState
@@ -24,9 +24,15 @@ enum class IngredientState
     Ready
 };
 
+enum class PlateState
+{
+    Clean,
+    Dirty
+};
+
 enum class DrinkType
 {
-    None,
+    Empty,
     Cola,
     Orange
 };
@@ -35,18 +41,16 @@ class Item
 {
 public:
     virtual ~Item() = default;
-
-    virtual std::string getTextureKey() const = 0;
     virtual void render(sf::RenderWindow &window,
                         const AssetManager &assets,
                         sf::Vector2f center,
-                        float size) const;
+                        float size) const = 0;
 
 protected:
-    static void drawCenteredTexture(sf::RenderWindow &window,
-                                    const sf::Texture &texture,
-                                    sf::Vector2f center,
-                                    float size);
+    static void drawCenteredSprite(sf::RenderWindow &window,
+                                   const sf::Texture &texture,
+                                   sf::Vector2f center,
+                                   float size);
 };
 
 class Ingredient : public Item
@@ -59,10 +63,12 @@ public:
     void setState(IngredientState state);
 
     bool isReadyForPlate() const;
-    bool canBeChopped() const;
-    bool canBeGrilled() const;
-    std::string getRecipeTag() const;
-    std::string getTextureKey() const override;
+    std::string getTextureKey() const;
+
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float size) const override;
 
 private:
     IngredientType type_;
@@ -72,44 +78,47 @@ private:
 class Plate : public Item
 {
 public:
-    Plate() = default;
+    explicit Plate(PlateState state = PlateState::Clean);
 
-    bool isDirty() const;
-    void setDirty(bool dirty);
+    PlateState getState() const;
+    void setState(PlateState state);
+
     bool isEmpty() const;
-
-    bool canAdd(const Ingredient &ingredient) const;
+    bool hasIngredient(IngredientType type) const;
+    bool canAddIngredient(const Ingredient &ingredient) const;
     bool addIngredient(const Ingredient &ingredient);
-    void clearContents();
+    void clearIngredients();
+    std::vector<std::string> getRecipeKeys() const;
 
-    std::vector<std::string> getContentTags() const;
-    std::string getTextureKey() const override;
     void render(sf::RenderWindow &window,
                 const AssetManager &assets,
                 sf::Vector2f center,
                 float size) const override;
 
 private:
-    bool hasIngredientType(IngredientType type) const;
+    std::string matchBurgerTextureKey() const;
 
-    bool dirty_ = false;
-    std::vector<Ingredient> contents_;
+    PlateState state_;
+    std::vector<IngredientType> ingredients_;
 };
 
 class Cup : public Item
 {
 public:
-    Cup() = default;
+    explicit Cup(DrinkType drink = DrinkType::Empty);
 
-    bool isEmpty() const;
     DrinkType getDrink() const;
-    void fill(DrinkType drink);
+    void setDrink(DrinkType drink);
+    bool isEmpty() const;
+    std::string getTextureKey() const;
 
-    std::string getRecipeTag() const;
-    std::string getTextureKey() const override;
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float size) const override;
 
 private:
-    DrinkType drink_ = DrinkType::None;
+    DrinkType drink_;
 };
 
 #endif
