@@ -13,6 +13,8 @@ Game::Game()
               Setting::WINDOW_TITLE)
 {
     window_.setFramerateLimit(Setting::FPS_LIMIT);
+    assets_.loadAllTextures();
+    map_.loadFromFile(Setting::MAP_PATH);
 }
 
 void Game::run()
@@ -52,5 +54,6 @@ void Game::update(float)
 void Game::render()
 {
     window_.clear(WINDOW_BG_COLOR);
+    map_.render(window_, assets_);
     window_.display();
 }

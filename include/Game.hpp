@@ -1,6 +1,9 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
+#include "AssetManager.hpp"
+#include "Map.hpp"
+
 #include <SFML/Graphics.hpp>
 
 class Game
@@ -15,6 +18,8 @@ private:
     void render();
 
     sf::RenderWindow window_;
+    AssetManager assets_;
+    Map map_;
 };
 
 #endif
