@@ -15,6 +15,7 @@ Game::Game()
               Setting::WINDOW_TITLE)
 {
     window_.setFramerateLimit(Setting::FPS_LIMIT);
+    window_.setKeyRepeatEnabled(false);
     assets_.loadAllTextures();
     map_.loadFromFile(Setting::MAP_PATH);
 
@@ -48,7 +49,21 @@ void Game::processEvents()
             {
                 window_.close();
             }
+            else if (keyPressed->code == sf::Keyboard::Key::Space)
+            {
+                handleInteract();
+            }
         }
+    }
+}
+
+void Game::handleInteract()
+{
+    sf::Vector2i targetCell = chef_.getTargetCell(map_);
+    Station *station = map_.getStation(targetCell.y, targetCell.x);
+    if (station)
+    {
+        station->onInteract(chef_.getHeldItem());
     }
 }
 
@@ -59,6 +74,7 @@ void Game::update(float dt)
         return;
     }
     chef_.update(dt, map_);
+    map_.update(dt);
 }
 
 void Game::render()

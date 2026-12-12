@@ -24,6 +24,7 @@ void Map::loadFromFile(const std::string &filePath)
     }
 
     grid_.clear();
+    stations_.clear();
     std::string line;
     int dispenserIndex = 0;
     int sodaIndex = 0;
@@ -63,6 +64,7 @@ void Map::loadFromFile(const std::string &filePath)
         }
     }
 
+    buildStations();
     computeLayout();
 }
 
@@ -115,6 +117,68 @@ Tile Map::createTileFromSymbol(char symbol, int &dispenserIndex, int &sodaIndex)
     }
 }
 
+void Map::buildStations()
+{
+    int plateStationCount = 0;
+    for (int row = 0; row < rows_; ++row)
+    {
+        for (int col = 0; col < cols_; ++col)
+        {
+            if (grid_[row][col].kind == TileKind::PlateStation)
+            {
+                ++plateStationCount;
+            }
+        }
+    }
+
+    int basePlates = plateStationCount > 0 ? Setting::INITIAL_PLATE_COUNT / plateStationCount : 0;
+    int extraPlates = plateStationCount > 0 ? Setting::INITIAL_PLATE_COUNT % plateStationCount : 0;
+
+    stations_.resize(rows_);
+    for (int row = 0; row < rows_; ++row)
+    {
+        stations_[row].resize(cols_);
+        for (int col = 0; col < cols_; ++col)
+        {
+            int allowance = 0;
+            if (grid_[row][col].kind == TileKind::PlateStation)
+            {
+                allowance = basePlates + (extraPlates > 0 ? 1 : 0);
+                if (extraPlates > 0)
+                {
+                    --extraPlates;
+                }
+            }
+            stations_[row][col] = createStationForTile(grid_[row][col].kind, allowance);
+        }
+    }
+}
+
+std::unique_ptr<Station> Map::createStationForTile(TileKind kind, int plateAllowance) const
+{
+    switch (kind)
+    {
+    case TileKind::Table:
+        return std::make_unique<TableStation>();
+    case TileKind::BreadDispenser:
+        return std::make_unique<DispenserStation>(IngredientType::Bun);
+    case TileKind::BurgerDispenser:
+        return std::make_unique<DispenserStation>(IngredientType::Meat);
+    case TileKind::LettuceDispenser:
+        return std::make_unique<DispenserStation>(IngredientType::Lettuce);
+    case TileKind::TomatoDispenser:
+        return std::make_unique<DispenserStation>(IngredientType::Tomato);
+    case TileKind::PlateStation:
+        return std::make_unique<PlateStation>(plateAllowance);
+    case TileKind::CupStation:
+        return std::make_unique<CupStation>();
+    case TileKind::Trash:
+        return std::make_unique<TrashStation>();
+    default:
+        return nullptr;
+    }
+}
+
 void Map::computeLayout()
 {
     int availableWidth = static_cast<int>(Setting::WINDOW_WIDTH);
@@ -123,6 +187,20 @@ void Map::computeLayout()
     tileSize_ = std::min(availableWidth / cols_, availableHeight / rows_);
     offsetX_ = (availableWidth - cols_ * tileSize_) / 2;
     offsetY_ = Setting::HUD_HEIGHT + (availableHeight - rows_ * tileSize_) / 2;
+}
+
+void Map::update(float dt)
+{
+    for (int row = 0; row < rows_; ++row)
+    {
+        for (int col = 0; col < cols_; ++col)
+        {
+            if (stations_[row][col])
+            {
+                stations_[row][col]->update(dt);
+            }
+        }
+    }
 }
 
 void Map::render(sf::RenderWindow &window, const AssetManager &assets) const
@@ -139,8 +217,30 @@ void Map::render(sf::RenderWindow &window, const AssetManager &assets) const
             {
                 drawSpriteInCell(window, assets.getTexture(tile.textureKey), row, col);
             }
+            if (stations_[row][col])
+            {
+                stations_[row][col]->render(window, assets, gridToWorldCenter(row, col),
+                                            static_cast<float>(tileSize_));
+            }
         }
     }
+}
+
+void Map::renderTileHighlight(sf::RenderWindow &window, int row, int col) const
+{
+    if (!isInteractable(row, col))
+    {
+        return;
+    }
+
+    sf::RectangleShape highlight({static_cast<float>(tileSize_),
+                                  static_cast<float>(tileSize_)});
+    highlight.setPosition({static_cast<float>(offsetX_ + col * tileSize_),
+                           static_cast<float>(offsetY_ + row * tileSize_)});
+    highlight.setFillColor(HIGHLIGHT_FILL_COLOR);
+    highlight.setOutlineColor(HIGHLIGHT_OUTLINE_COLOR);
+    highlight.setOutlineThickness(-HIGHLIGHT_OUTLINE_THICKNESS);
+    window.draw(highlight);
 }
 
 void Map::drawSpriteInCell(sf::RenderWindow &window, const sf::Texture &texture, int row, int col) const
@@ -180,6 +280,24 @@ const Tile &Map::getTile(int row, int col) const
     return grid_[row][col];
 }
 
+Station *Map::getStation(int row, int col)
+{
+    if (!isValidCell(row, col))
+    {
+        return nullptr;
+    }
+    return stations_[row][col].get();
+}
+
+const Station *Map::getStation(int row, int col) const
+{
+    if (!isValidCell(row, col))
+    {
+        return nullptr;
+    }
+    return stations_[row][col].get();
+}
+
 int Map::getRows() const
 {
     return rows_;
@@ -212,22 +330,6 @@ sf::Vector2i Map::worldToGrid(sf::Vector2f position) const
     int col = static_cast<int>(std::floor((position.x - static_cast<float>(offsetX_)) / static_cast<float>(tileSize_)));
     int row = static_cast<int>(std::floor((position.y - static_cast<float>(offsetY_)) / static_cast<float>(tileSize_)));
     return {col, row};
-}
-void Map::renderTileHighlight(sf::RenderWindow &window, int row, int col) const
-{
-    if (!isInteractable(row, col))
-    {
-        return;
-    }
-
-    sf::RectangleShape highlight({static_cast<float>(tileSize_),
-                                  static_cast<float>(tileSize_)});
-    highlight.setPosition({static_cast<float>(offsetX_ + col * tileSize_),
-                           static_cast<float>(offsetY_ + row * tileSize_)});
-    highlight.setFillColor(HIGHLIGHT_FILL_COLOR);
-    highlight.setOutlineColor(HIGHLIGHT_OUTLINE_COLOR);
-    highlight.setOutlineThickness(-HIGHLIGHT_OUTLINE_THICKNESS);
-    window.draw(highlight);
 }
 
 sf::Vector2i Map::findSpawnCell() const
