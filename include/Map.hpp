@@ -40,7 +40,8 @@ class Map
 public:
     void loadFromFile(const std::string &filePath);
     void render(sf::RenderWindow &window, const AssetManager &assets) const;
-
+    void renderTileHighlight(sf::RenderWindow &window, int row, int col) const;
+    sf::Vector2i findSpawnCell() const;
     bool isValidCell(int row, int col) const;
     bool isWalkable(int row, int col) const;
     bool isInteractable(int row, int col) const;

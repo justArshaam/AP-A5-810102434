@@ -10,6 +10,9 @@ namespace
 {
     constexpr int DISPENSER_VARIANT_COUNT = 4;
     constexpr int SODA_VARIANT_COUNT = 2;
+    constexpr float HIGHLIGHT_OUTLINE_THICKNESS = 3.0f;
+    const sf::Color HIGHLIGHT_FILL_COLOR(255, 255, 160, 45);
+    const sf::Color HIGHLIGHT_OUTLINE_COLOR(255, 230, 80, 220);
 }
 
 void Map::loadFromFile(const std::string &filePath)
@@ -209,4 +212,55 @@ sf::Vector2i Map::worldToGrid(sf::Vector2f position) const
     int col = static_cast<int>(std::floor((position.x - static_cast<float>(offsetX_)) / static_cast<float>(tileSize_)));
     int row = static_cast<int>(std::floor((position.y - static_cast<float>(offsetY_)) / static_cast<float>(tileSize_)));
     return {col, row};
+}
+void Map::renderTileHighlight(sf::RenderWindow &window, int row, int col) const
+{
+    if (!isInteractable(row, col))
+    {
+        return;
+    }
+
+    sf::RectangleShape highlight({static_cast<float>(tileSize_),
+                                  static_cast<float>(tileSize_)});
+    highlight.setPosition({static_cast<float>(offsetX_ + col * tileSize_),
+                           static_cast<float>(offsetY_ + row * tileSize_)});
+    highlight.setFillColor(HIGHLIGHT_FILL_COLOR);
+    highlight.setOutlineColor(HIGHLIGHT_OUTLINE_COLOR);
+    highlight.setOutlineThickness(-HIGHLIGHT_OUTLINE_THICKNESS);
+    window.draw(highlight);
+}
+
+sf::Vector2i Map::findSpawnCell() const
+{
+    int centerRow = rows_ / 2;
+    int centerCol = cols_ / 2;
+    int bestRow = -1;
+    int bestCol = -1;
+    int bestDist = rows_ * rows_ + cols_ * cols_ + 1;
+
+    for (int row = 0; row < rows_; ++row)
+    {
+        for (int col = 0; col < cols_; ++col)
+        {
+            if (!grid_[row][col].walkable)
+            {
+                continue;
+            }
+            int dRow = row - centerRow;
+            int dCol = col - centerCol;
+            int dist = dRow * dRow + dCol * dCol;
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                bestRow = row;
+                bestCol = col;
+            }
+        }
+    }
+
+    if (bestRow == -1)
+    {
+        throw std::runtime_error("No walkable floor tile found for chef spawn");
+    }
+    return {bestCol, bestRow};
 }
