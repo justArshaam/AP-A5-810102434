@@ -1,5 +1,6 @@
 #include "Map.hpp"
 #include "Config.hpp"
+#include "ProcessingStations.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -174,6 +175,16 @@ std::unique_ptr<Station> Map::createStationForTile(TileKind kind, int plateAllow
         return std::make_unique<CupStation>();
     case TileKind::Trash:
         return std::make_unique<TrashStation>();
+    case TileKind::CuttingBoard:
+        return std::make_unique<CuttingBoardStation>();
+    case TileKind::Grill:
+        return std::make_unique<GrillStation>();
+    case TileKind::SodaBlack:
+        return std::make_unique<SodaMachineStation>(DrinkType::Cola);
+    case TileKind::SodaOrange:
+        return std::make_unique<SodaMachineStation>(DrinkType::Orange);
+    case TileKind::Sink:
+        return std::make_unique<SinkStation>();
     default:
         return nullptr;
     }
@@ -221,6 +232,21 @@ void Map::render(sf::RenderWindow &window, const AssetManager &assets) const
             {
                 stations_[row][col]->render(window, assets, gridToWorldCenter(row, col),
                                             static_cast<float>(tileSize_));
+            }
+        }
+    }
+}
+
+void Map::renderOverlays(sf::RenderWindow &window) const
+{
+    for (int row = 0; row < rows_; ++row)
+    {
+        for (int col = 0; col < cols_; ++col)
+        {
+            if (stations_[row][col])
+            {
+                stations_[row][col]->renderOverlay(window, gridToWorldCenter(row, col),
+                                                   static_cast<float>(tileSize_));
             }
         }
     }

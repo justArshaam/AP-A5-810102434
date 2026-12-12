@@ -16,6 +16,7 @@ public:
 private:
     void processEvents();
     void handleInteract();
+    void handleAction(float dt);
     void update(float dt);
     void render();
 

@@ -67,6 +67,21 @@ void Game::handleInteract()
     }
 }
 
+void Game::handleAction(float dt)
+{
+    if (!sf::Keyboard::isKeyPressed(sf::Keyboard::Key::F))
+    {
+        return;
+    }
+
+    sf::Vector2i targetCell = chef_.getTargetCell(map_);
+    Station *station = map_.getStation(targetCell.y, targetCell.x);
+    if (station)
+    {
+        station->onAction(dt, chef_.getHeldItem());
+    }
+}
+
 void Game::update(float dt)
 {
     if (!window_.hasFocus())
@@ -74,6 +89,7 @@ void Game::update(float dt)
         return;
     }
     chef_.update(dt, map_);
+    handleAction(dt);
     map_.update(dt);
 }
 
@@ -86,5 +102,6 @@ void Game::render()
     map_.renderTileHighlight(window_, targetCell.y, targetCell.x);
 
     chef_.render(window_, assets_, map_);
+    map_.renderOverlays(window_);
     window_.display();
 }

@@ -43,6 +43,7 @@ public:
     void loadFromFile(const std::string &filePath);
     void update(float dt);
     void render(sf::RenderWindow &window, const AssetManager &assets) const;
+    void renderOverlays(sf::RenderWindow &window) const;
     void renderTileHighlight(sf::RenderWindow &window, int row, int col) const;
 
     bool isValidCell(int row, int col) const;
