@@ -7,7 +7,6 @@
 
 namespace Setting
 {
-
     constexpr unsigned int WINDOW_WIDTH = 1024;
     constexpr unsigned int WINDOW_HEIGHT = 720;
     constexpr unsigned int FPS_LIMIT = 60;
@@ -15,8 +14,6 @@ namespace Setting
 
     constexpr int TILE_SIZE = 64;
     constexpr int HUD_HEIGHT = 200;
-    constexpr int MAP_OFFSET_X = 0;
-    constexpr int MAP_OFFSET_Y = 220;
 
     constexpr float CHEF_SPEED = 240.0f;
     constexpr float CHEF_SIZE = 52.0f;
@@ -26,7 +23,6 @@ namespace Setting
     constexpr int MAX_SATISFACTION = 100;
     constexpr int MIN_SATISFACTION = 0;
 
-    constexpr int BASE_ORDER_SCORE = 50;
     constexpr int SPEED_BONUS_SCORE = 20;
     constexpr int WRONG_DELIVERY_PENALTY = 15;
 
@@ -38,8 +34,8 @@ namespace Setting
     constexpr int INITIAL_PLATE_COUNT = 4;
 
     constexpr int MAX_ACTIVE_ORDERS = 4;
-    constexpr float ORDER_SPAWN_INTERVAL_MIN = 8.0f;
-    constexpr float ORDER_SPAWN_INTERVAL_MAX = 14.0f;
+    constexpr float ORDER_SPAWN_INTERVAL_MIN = 10.0f;
+    constexpr float ORDER_SPAWN_INTERVAL_MAX = 16.0f;
     constexpr float ORDER_GREEN_THRESHOLD = 0.50f;
     constexpr float ORDER_YELLOW_THRESHOLD = 0.20f;
 
@@ -115,14 +111,13 @@ namespace Setting
     };
 
     inline const std::vector<RecipeConfig> RECIPES = {
-        {"Cola", {"cup_cola"}, "cup_cola", 35.0f, 30},
-        {"Orange Soda", {"cup_orange"}, "cup_orange", 35.0f, 30},
-        {"Salad", {"lettuce_chopped", "tomato_chopped"}, "", 45.0f, 45},
-        {"Simple Burger", {"bun", "meat_cooked"}, "ui_burger_simple", 50.0f, 50},
-        {"Burger Lettuce", {"bun", "meat_cooked", "lettuce_chopped"}, "ui_burger_lettuce", 60.0f, 65},
-        {"Burger Tomato", {"bun", "meat_cooked", "tomato_chopped"}, "ui_burger_tomato", 60.0f, 65},
-        {"Full Burger", {"bun", "meat_cooked", "lettuce_chopped", "tomato_chopped"}, "ui_burger_full", 75.0f, 80}};
-
+        {"Cola", {"cup_cola"}, "cup_cola", 25.0f, 25},
+        {"Orange Soda", {"cup_orange"}, "cup_orange", 25.0f, 25},
+        {"Simple Burger", {"bun", "meat_cooked"}, "ui_burger_simple", 45.0f, 45},
+        {"Salad", {"lettuce_chopped", "tomato_chopped"}, "", 55.0f, 55},
+        {"Burger Lettuce", {"bun", "meat_cooked", "lettuce_chopped"}, "ui_burger_lettuce", 70.0f, 70},
+        {"Burger Tomato", {"bun", "meat_cooked", "tomato_chopped"}, "ui_burger_tomato", 70.0f, 70},
+        {"Full Burger", {"bun", "meat_cooked", "lettuce_chopped", "tomato_chopped"}, "ui_burger_full", 90.0f, 90}};
 }
 
 #endif
