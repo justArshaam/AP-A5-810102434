@@ -1,9 +1,12 @@
 #include "ProcessingStations.hpp"
 #include "Config.hpp"
 #include <cmath>
+#include <utility>
 
 namespace
 {
+    constexpr float DIRTY_STACK_STEP_RATIO = 0.05f;
+    constexpr int MAX_VISIBLE_DIRTY_PLATES = 3;
     constexpr float STATION_ITEM_SIZE_RATIO = 0.70f;
     constexpr float FIRE_GLOW_ALPHA_MIN = 70.0f;
     constexpr float FIRE_GLOW_ALPHA_RANGE = 75.0f;
@@ -352,4 +355,91 @@ void SinkStation::renderOverlay(sf::RenderWindow &window,
     {
         drawProgressBar(window, center, tileSize, washTimer_ / Setting::WASH_TIME, WASH_BAR_COLOR);
     }
+}
+
+DeliveryStation::DeliveryStation(DeliveryCallback onDelivery)
+    : onDelivery_(std::move(onDelivery))
+{
+}
+
+void DeliveryStation::onInteract(std::unique_ptr<Item> &chefItem)
+{
+    if (!chefItem)
+    {
+        if (dirtyPlateCount_ > 0)
+        {
+            chefItem = std::make_unique<Plate>(PlateState::Dirty);
+            --dirtyPlateCount_;
+        }
+        return;
+    }
+
+    if (auto *plate = dynamic_cast<Plate *>(chefItem.get()))
+    {
+        if (plate->getState() == PlateState::Clean && !plate->isEmpty())
+        {
+            std::vector<std::string> deliveredItems = plate->getRecipeKeys();
+            chefItem.reset();
+            pendingDirtyTimers_.push_back(Setting::DIRTY_PLATE_RETURN_DELAY);
+            if (onDelivery_)
+            {
+                onDelivery_(deliveredItems);
+            }
+        }
+        return;
+    }
+
+    if (auto *cup = dynamic_cast<Cup *>(chefItem.get()))
+    {
+        if (!cup->isEmpty())
+        {
+            std::vector<std::string> deliveredItems = {cup->getTextureKey()};
+            chefItem.reset();
+            if (onDelivery_)
+            {
+                onDelivery_(deliveredItems);
+            }
+        }
+    }
+}
+
+void DeliveryStation::update(float dt)
+{
+    for (auto it = pendingDirtyTimers_.begin(); it != pendingDirtyTimers_.end();)
+    {
+        *it -= dt;
+        if (*it <= 0.0f)
+        {
+            ++dirtyPlateCount_;
+            it = pendingDirtyTimers_.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
+void DeliveryStation::render(sf::RenderWindow &window,
+                             const AssetManager &assets,
+                             sf::Vector2f center,
+                             float tileSize) const
+{
+    int visibleCount = dirtyPlateCount_ < MAX_VISIBLE_DIRTY_PLATES
+                           ? dirtyPlateCount_
+                           : MAX_VISIBLE_DIRTY_PLATES;
+    Plate preview(PlateState::Dirty);
+
+    for (int i = 0; i < visibleCount; ++i)
+    {
+        sf::Vector2f pos{
+            center.x,
+            center.y - static_cast<float>(i) * (tileSize * DIRTY_STACK_STEP_RATIO)};
+        preview.render(window, assets, pos, tileSize * STATION_ITEM_SIZE_RATIO);
+    }
+}
+
+int DeliveryStation::getDirtyPlateCount() const
+{
+    return dirtyPlateCount_;
 }

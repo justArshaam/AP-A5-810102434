@@ -85,4 +85,24 @@ private:
     bool activeThisFrame_ = false;
 };
 
+class DeliveryStation : public Station
+{
+public:
+    explicit DeliveryStation(DeliveryCallback onDelivery);
+
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+    void update(float dt) override;
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float tileSize) const override;
+
+    int getDirtyPlateCount() const;
+
+private:
+    DeliveryCallback onDelivery_;
+    std::vector<float> pendingDirtyTimers_;
+    int dirtyPlateCount_ = 0;
+};
+
 #endif

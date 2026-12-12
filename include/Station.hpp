@@ -3,11 +3,14 @@
 
 #include "AssetManager.hpp"
 #include "Item.hpp"
-#include <algorithm>
-#include <cmath>
 
 #include <SFML/Graphics.hpp>
 #include <memory>
+#include <functional>
+#include <string>
+#include <vector>
+
+using DeliveryCallback = std::function<void(const std::vector<std::string> &)>;
 
 class Station
 {
