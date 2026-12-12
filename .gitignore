@@ -1,0 +1,6 @@
+build/
+Overcooked
+Overcooked.exe
+*.o
+*.d
+.vscode/
