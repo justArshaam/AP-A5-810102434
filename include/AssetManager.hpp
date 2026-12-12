@@ -9,10 +9,14 @@ class AssetManager
 {
 public:
     void loadAllTextures();
+    void loadFont(const std::string &filePath);
+
     const sf::Texture &getTexture(const std::string &key) const;
+    const sf::Font &getFont() const;
 
 private:
     std::unordered_map<std::string, sf::Texture> textures_;
+    sf::Font font_;
 };
 
 #endif

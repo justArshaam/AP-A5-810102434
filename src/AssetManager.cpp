@@ -18,6 +18,14 @@ void AssetManager::loadAllTextures()
     }
 }
 
+void AssetManager::loadFont(const std::string &filePath)
+{
+    if (!font_.openFromFile(filePath))
+    {
+        throw std::runtime_error("Failed to load font: " + filePath);
+    }
+}
+
 const sf::Texture &AssetManager::getTexture(const std::string &key) const
 {
     auto it = textures_.find(key);
@@ -26,4 +34,9 @@ const sf::Texture &AssetManager::getTexture(const std::string &key) const
         throw std::runtime_error("Texture key not found: " + key);
     }
     return it->second;
+}
+
+const sf::Font &AssetManager::getFont() const
+{
+    return font_;
 }
