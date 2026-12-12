@@ -23,4 +23,26 @@ private:
     float chopTimer_ = 0.0f;
 };
 
+class GrillStation : public Station
+{
+public:
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+    void update(float dt) override;
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float tileSize) const override;
+    void renderOverlay(sf::RenderWindow &window,
+                       sf::Vector2f center,
+                       float tileSize) const override;
+
+private:
+    void resetTimers();
+
+    std::unique_ptr<Ingredient> meat_;
+    float cookTimer_ = 0.0f;
+    float burnTimer_ = 0.0f;
+    float fireAnimTime_ = 0.0f;
+};
+
 #endif
