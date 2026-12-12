@@ -2,6 +2,7 @@
 #define GAME_HPP
 
 #include "AssetManager.hpp"
+#include "Chef.hpp"
 #include "Map.hpp"
 
 #include <SFML/Graphics.hpp>
@@ -20,6 +21,7 @@ private:
     sf::RenderWindow window_;
     AssetManager assets_;
     Map map_;
+    Chef chef_;
 };
 
 #endif

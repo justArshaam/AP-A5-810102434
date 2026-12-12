@@ -1,11 +1,13 @@
 #include "Game.hpp"
 #include "Config.hpp"
 
+#include <algorithm>
 #include <optional>
 
 namespace
 {
     const sf::Color WINDOW_BG_COLOR(30, 30, 38);
+    constexpr float MAX_FRAME_DT = 0.05f;
 }
 
 Game::Game()
@@ -15,6 +17,9 @@ Game::Game()
     window_.setFramerateLimit(Setting::FPS_LIMIT);
     assets_.loadAllTextures();
     map_.loadFromFile(Setting::MAP_PATH);
+
+    sf::Vector2i spawnCell = map_.findSpawnCell();
+    chef_.spawnAt(map_.gridToWorldCenter(spawnCell.y, spawnCell.x));
 }
 
 void Game::run()
@@ -22,7 +27,7 @@ void Game::run()
     sf::Clock clock;
     while (window_.isOpen())
     {
-        float dt = clock.restart().asSeconds();
+        float dt = std::min(clock.restart().asSeconds(), MAX_FRAME_DT);
         processEvents();
         update(dt);
         render();
@@ -47,13 +52,23 @@ void Game::processEvents()
     }
 }
 
-void Game::update(float)
+void Game::update(float dt)
 {
+    if (!window_.hasFocus())
+    {
+        return;
+    }
+    chef_.update(dt, map_);
 }
 
 void Game::render()
 {
     window_.clear(WINDOW_BG_COLOR);
     map_.render(window_, assets_);
+
+    sf::Vector2i targetCell = chef_.getTargetCell(map_);
+    map_.renderTileHighlight(window_, targetCell.y, targetCell.x);
+
+    chef_.render(window_, assets_, map_);
     window_.display();
 }
