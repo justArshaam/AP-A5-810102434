@@ -9,6 +9,9 @@ namespace
     constexpr float FIRE_GLOW_ALPHA_RANGE = 75.0f;
     constexpr float FIRE_PULSE_SPEED = 12.0f;
 
+    const sf::Color COLA_BAR_COLOR(145, 110, 195);
+    const sf::Color ORANGE_BAR_COLOR(245, 150, 35);
+    const sf::Color WASH_BAR_COLOR(75, 185, 245);
     const sf::Color CHOP_BAR_COLOR(80, 210, 95);
     const sf::Color COOK_BAR_COLOR(70, 215, 95);
     const sf::Color BURN_BAR_COLOR(235, 55, 45);
@@ -211,5 +214,142 @@ void GrillStation::renderOverlay(sf::RenderWindow &window,
     else if (meat_->getState() == IngredientState::Burnt)
     {
         drawWarningBadge(window, center, tileSize, fireAnimTime_);
+    }
+}
+
+SodaMachineStation::SodaMachineStation(DrinkType drinkType)
+    : drinkType_(drinkType)
+{
+}
+
+void SodaMachineStation::onInteract(std::unique_ptr<Item> &)
+{
+}
+
+void SodaMachineStation::onAction(float dt, std::unique_ptr<Item> &chefItem)
+{
+    auto *cup = dynamic_cast<Cup *>(chefItem.get());
+    if (!cup || !cup->isEmpty())
+    {
+        return;
+    }
+
+    activeThisFrame_ = true;
+    fillTimer_ += dt;
+    if (fillTimer_ >= Setting::SODA_FILL_TIME)
+    {
+        cup->setDrink(drinkType_);
+        fillTimer_ = 0.0f;
+        activeThisFrame_ = false;
+    }
+}
+
+void SodaMachineStation::update(float)
+{
+    if (!activeThisFrame_)
+    {
+        fillTimer_ = 0.0f;
+    }
+    activeThisFrame_ = false;
+}
+
+void SodaMachineStation::renderOverlay(sf::RenderWindow &window,
+                                       sf::Vector2f center,
+                                       float tileSize) const
+{
+    if (fillTimer_ > 0.0f)
+    {
+        sf::Color color = (drinkType_ == DrinkType::Orange) ? ORANGE_BAR_COLOR : COLA_BAR_COLOR;
+        drawProgressBar(window, center, tileSize, fillTimer_ / Setting::SODA_FILL_TIME, color);
+    }
+}
+
+void SinkStation::onInteract(std::unique_ptr<Item> &chefItem)
+{
+    if (auto *plate = dynamic_cast<Plate *>(chefItem.get()))
+    {
+        if (plate->getState() == PlateState::Dirty)
+        {
+            chefItem.reset();
+            ++dirtyCount_;
+        }
+        return;
+    }
+
+    if (!chefItem && cleanCount_ > 0)
+    {
+        chefItem = std::make_unique<Plate>(PlateState::Clean);
+        --cleanCount_;
+    }
+}
+
+void SinkStation::onAction(float dt, std::unique_ptr<Item> &chefItem)
+{
+    if (dirtyCount_ > 0 && !chefItem)
+    {
+        washingInHand_ = false;
+        activeThisFrame_ = true;
+        washTimer_ += dt;
+        if (washTimer_ >= Setting::WASH_TIME)
+        {
+            --dirtyCount_;
+            ++cleanCount_;
+            washTimer_ = 0.0f;
+        }
+        return;
+    }
+
+    if (dirtyCount_ == 0)
+    {
+        auto *plate = dynamic_cast<Plate *>(chefItem.get());
+        if (plate && plate->getState() == PlateState::Dirty)
+        {
+            washingInHand_ = true;
+            activeThisFrame_ = true;
+            washTimer_ += dt;
+            if (washTimer_ >= Setting::WASH_TIME)
+            {
+                plate->setState(PlateState::Clean);
+                washTimer_ = 0.0f;
+                washingInHand_ = false;
+            }
+        }
+    }
+}
+
+void SinkStation::update(float)
+{
+    if (washingInHand_ && !activeThisFrame_)
+    {
+        washTimer_ = 0.0f;
+        washingInHand_ = false;
+    }
+    activeThisFrame_ = false;
+}
+
+void SinkStation::render(sf::RenderWindow &window,
+                         const AssetManager &assets,
+                         sf::Vector2f center,
+                         float tileSize) const
+{
+    if (dirtyCount_ > 0)
+    {
+        Plate preview(PlateState::Dirty);
+        preview.render(window, assets, center, tileSize * STATION_ITEM_SIZE_RATIO);
+    }
+    else if (cleanCount_ > 0)
+    {
+        Plate preview(PlateState::Clean);
+        preview.render(window, assets, center, tileSize * STATION_ITEM_SIZE_RATIO);
+    }
+}
+
+void SinkStation::renderOverlay(sf::RenderWindow &window,
+                                sf::Vector2f center,
+                                float tileSize) const
+{
+    if (washTimer_ > 0.0f)
+    {
+        drawProgressBar(window, center, tileSize, washTimer_ / Setting::WASH_TIME, WASH_BAR_COLOR);
     }
 }
