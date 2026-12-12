@@ -1,0 +1,26 @@
+#ifndef PROCESSING_STATIONS_HPP
+#define PROCESSING_STATIONS_HPP
+
+#include "Station.hpp"
+
+class CuttingBoardStation : public Station
+{
+public:
+    void onInteract(std::unique_ptr<Item> &chefItem) override;
+    void onAction(float dt, std::unique_ptr<Item> &chefItem) override;
+    void render(sf::RenderWindow &window,
+                const AssetManager &assets,
+                sf::Vector2f center,
+                float tileSize) const override;
+    void renderOverlay(sf::RenderWindow &window,
+                       sf::Vector2f center,
+                       float tileSize) const override;
+
+private:
+    static bool isChoppable(const Ingredient &ingredient);
+
+    std::unique_ptr<Ingredient> item_;
+    float chopTimer_ = 0.0f;
+};
+
+#endif
